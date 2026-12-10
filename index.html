@@ -3,2028 +3,1027 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RHMS — Road Health Monitoring System</title>
-  <meta name="theme-color" content="#080b12">
+  <title>RHMS // Road Health Monitoring System</title>
+  <meta name="theme-color" content="#04070d">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
 
   <!-- Leaflet map: no Google key required -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
+<!-- Atmospheric Spatial Canvas -->
 <div class="scene-system" aria-hidden="true">
   <div class="scene-layer scene-1 active"></div>
   <div class="scene-layer scene-2"></div>
   <div class="scene-layer scene-3"></div>
   <div class="scene-layer scene-4"></div>
-  <div class="scene-vignette"></div>
+  <div class="topo-mesh"></div>
   <div class="scene-grid"></div>
   <div class="scene-road"></div>
   <div class="scene-particles"></div>
+  <div class="scene-vignette"></div>
 </div>
 
-<div class="ambient ambient-a"></div>
-<div class="ambient ambient-b"></div>
-<div class="ambient ambient-c"></div>
-<div class="cursor-orbit"></div>
-<div class="scanline"></div>
-<div class="starfield" aria-hidden="true"></div>
+<div class="cursor-orbit" aria-hidden="true"></div>
+<div class="scanline" aria-hidden="true"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<div id="toast" class="toast"></div>
-
+<!-- Floating Command Dock -->
 <header class="topnav">
-
-  <div class="topnav-brand">
-    <img src="assets/rhms-logo.png" alt="RHMS" class="brand-logo-img">
-    <div>
-      <div class="brand-title">RHMS</div>
-      <div class="brand-sub">ROAD HEALTH MONITORING SYSTEM</div>
+  <div class="topnav-brand" data-jump="dashboard" role="button" tabindex="0">
+    <div class="brand-emblem">
+      <img src="assets/rhms-logo.png" alt="RHMS" class="brand-logo-img">
+      <span class="emblem-ring"></span>
+    </div>
+    <div class="brand-copy">
+      <div class="brand-title">RHMS <span class="brand-ver">OS.04</span></div>
+      <div class="brand-sub">ROAD HEALTH TELEMETRY</div>
     </div>
   </div>
 
   <nav class="topnav-links" aria-label="Primary navigation">
-
-    <button class="nav-button active"
-            data-page="dashboard"
-            data-tooltip="Overview">
+    <button class="nav-button active" data-page="dashboard" data-tooltip="Command Overview">
       <span class="nav-icon" aria-hidden="true">⌂</span>
       <span class="nav-caption">Overview</span>
     </button>
 
-    <button class="nav-button"
-            data-page="visual"
-            data-tooltip="Visual Inspection">
+    <button class="nav-button" data-page="visual" data-tooltip="ESP32-CAM Stream">
       <span class="nav-icon" aria-hidden="true">◉</span>
       <span class="nav-caption">Visual</span>
     </button>
 
-    <button class="nav-button"
-            data-page="report"
-            data-tooltip="Report Problem">
+    <button class="nav-button" data-page="report" data-tooltip="Log Field Incident">
       <span class="nav-icon" aria-hidden="true">＋</span>
       <span class="nav-caption">Report</span>
     </button>
 
-    <button class="nav-button"
-            data-page="map"
-            data-tooltip="Pothole Map">
+    <button class="nav-button" data-page="map" data-tooltip="Geospatial Pothole Map">
       <span class="nav-icon" aria-hidden="true">⌖</span>
       <span class="nav-caption">Map</span>
     </button>
 
-    <button class="nav-button"
-            data-page="gallery"
-            data-tooltip="Image Gallery">
+    <button class="nav-button" data-page="gallery" data-tooltip="Evidence Archive">
       <span class="nav-icon" aria-hidden="true">▦</span>
       <span class="nav-caption">Gallery</span>
     </button>
 
-    <button class="nav-button"
-            data-page="reports"
-            data-tooltip="Road Reports">
+    <button class="nav-button" data-page="reports" data-tooltip="Incident Ledger">
       <span class="nav-icon" aria-hidden="true">≡</span>
       <span class="nav-caption">Reports</span>
     </button>
 
-    <button class="nav-button"
-            data-page="pipes"
-            data-tooltip="Pipe Monitoring">
+    <button class="nav-button" data-page="pipes" data-tooltip="Subsurface Pipe Array">
       <span class="nav-icon" aria-hidden="true">≈</span>
       <span class="nav-caption">Pipes</span>
     </button>
 
-    <button class="nav-button md-nav-button"
-            data-page="marg-drishti"
-            data-tooltip="Marg Drishti">
+    <button class="nav-button md-nav-button" data-page="marg-drishti" data-tooltip="AI Inertial Road Sensing">
       <span class="nav-icon" aria-hidden="true">◈</span>
       <span class="nav-caption">Marg Drishti</span>
     </button>
-
   </nav>
 
   <div class="topnav-status">
     <span class="pulse"></span>
     <span id="systemText">SYSTEM ONLINE</span>
   </div>
-
 </header>
 
 <div id="pageTitle" class="sr-only">Overview</div>
 
 <main class="app">
 
+  <!-- Context Telemetry Header -->
   <header class="topbar">
-    <div>
-      <div class="eyebrow">ONLINE INSPECTION / DETECTION PORTAL</div>
+    <div class="topbar-left">
+      <div class="eyebrow">SECTOR // INFRASTRUCTURE &amp; SUBSURFACE TELEMETRY</div>
       <h1 id="topPageTitle">Overview</h1>
     </div>
 
     <div class="topbar-right">
+      <div class="telemetry-pill">
+        <span class="mono-label">GRID</span>
+        <span class="mono-val">28.6139°N 77.2090°E</span>
+      </div>
       <div class="live-indicator">
         <span class="pulse"></span>
-        LIVE
+        LIVE STREAM
       </div>
-
       <div class="date" id="currentDate">--</div>
     </div>
   </header>
 
 
   <!-- =========================================================
-       OVERVIEW
+       01. OVERVIEW
   ========================================================== -->
-
   <section class="page active" id="dashboard">
 
-    <section class="hero cinematic-hero"
-             aria-label="RHMS introduction">
+    <section class="hero cinematic-hero" aria-label="RHMS introduction">
+      <div class="reticle-corner tl"></div>
+      <div class="reticle-corner tr"></div>
+      <div class="reticle-corner bl"></div>
+      <div class="reticle-corner br"></div>
 
       <div class="hero-copy">
-
         <div class="hero-kicker">
-          SMART MONITORING · SAFER ROADS
+          <span class="kicker-bar"></span>
+          AUTONOMOUS INFRASTRUCTURE INTELLIGENCE
         </div>
 
         <h2>
-          Detect problems<br>
-          <em>before they grow.</em>
+          Detect fractures<br>
+          <em>before they fail.</em>
         </h2>
 
         <p>
-          RHMS brings road reports, geographic mapping,
-          underground leakage monitoring and visual inspection
-          into one focused infrastructure platform.
+          RHMS unifies field pothole telemetry, geospatial incident mapping,
+          8-zone subsurface leak detection, and vehicle-mounted inertial AI
+          into one synchronized command environment.
         </p>
 
         <div class="hero-actions">
-
-          <button class="primary-btn hero-cta"
-                  data-jump="report">
-            Explore the system
+          <button class="primary-btn hero-cta" data-jump="report">
+            Log Field Report
             <span>→</span>
+          </button>
+
+          <button class="ghost-btn hero-secondary" data-jump="map">
+            Open Live Map
           </button>
 
           <div class="hero-micro">
             <span class="pulse"></span>
-            LIVE FIELD INTELLIGENCE
+            SUPABASE REALTIME SYNC
           </div>
-
         </div>
-
       </div>
 
-
       <div class="hero-center">
-
         <div class="hero-orbit cinematic-orbit">
-
+          <div class="orbit-ticks"></div>
           <div class="orbit-ring ring-1"></div>
           <div class="orbit-ring ring-2"></div>
           <div class="orbit-ring ring-3"></div>
-
           <div class="orbit-sweep"></div>
 
           <div class="orbit-core">
-            <img src="assets/rhms-logo.png"
-                 alt="RHMS logo">
+            <img src="assets/rhms-logo.png" alt="RHMS logo">
           </div>
-
         </div>
 
         <div class="hero-tagline">
           ROAD HEALTH MONITORING SYSTEM
         </div>
-
       </div>
 
-
       <div class="hero-insights">
-
         <div class="insight-item">
           <span class="insight-icon">✦</span>
           <div>
-            <strong>Safer Communities</strong>
-            <small>Faster issue detection</small>
+            <strong>Rapid Triage</strong>
+            <small>Automated depth &amp; area severity grading</small>
           </div>
         </div>
 
         <div class="insight-item">
           <span class="insight-icon">◌</span>
           <div>
-            <strong>Smarter Infrastructure</strong>
-            <small>Longer lasting roads</small>
+            <strong>Subsurface Array</strong>
+            <small>8-zone conductive moisture telemetry</small>
           </div>
         </div>
 
         <div class="insight-item">
           <span class="insight-icon">⌁</span>
           <div>
-            <strong>Data Driven Decisions</strong>
-            <small>Real-time field insights</small>
+            <strong>Marg Drishti AI</strong>
+            <small>5-second MPU-6050 surface classification</small>
           </div>
         </div>
-
       </div>
-
 
       <div class="hero-bottomline">
-        <span>
-          28.6139° N &nbsp; 77.2090° E
-        </span>
-
-        <span>
-          ROADS / PIPES / PEOPLE / A SAFER TOMORROW
-        </span>
+        <span>LAT 28.6139° N // LON 77.2090° E</span>
+        <span>SURFACE · SUBSURFACE · INERTIAL · OPTICAL</span>
       </div>
-
     </section>
 
-
+    <!-- Primary KPI Strip -->
     <div class="stat-grid">
-
       <div class="stat-card cyan">
-
         <div class="stat-top">
           <span>TOTAL REPORTS</span>
           <b>01</b>
         </div>
-
         <strong id="totalReports">0</strong>
-
-        <small>
-          All submitted road reports
-        </small>
-
+        <small>All logged field incidents</small>
         <div class="stat-line"></div>
-
       </div>
-
 
       <div class="stat-card orange">
-
         <div class="stat-top">
-          <span>PENDING</span>
+          <span>PENDING TRIAGE</span>
           <b>02</b>
         </div>
-
         <strong id="pendingReports">0</strong>
-
-        <small>
-          Awaiting verification
-        </small>
-
+        <small>Awaiting field verification</small>
         <div class="stat-line"></div>
-
       </div>
 
-
       <div class="stat-card violet">
-
         <div class="stat-top">
           <span>VERIFIED</span>
           <b>03</b>
         </div>
-
         <strong id="verifiedReports">0</strong>
-
-        <small>
-          Confirmed reports
-        </small>
-
+        <small>Confirmed structural issues</small>
         <div class="stat-line"></div>
-
       </div>
 
-
       <div class="stat-card red">
-
         <div class="stat-top">
           <span>ACTIVE LEAKS</span>
           <b>04</b>
         </div>
-
         <strong id="activeLeaks">—</strong>
-
-        <small>
-          Live pipe-zone alerts
-        </small>
-
+        <small>Live underground zone alerts</small>
         <div class="stat-line"></div>
-
       </div>
-
     </div>
 
-
+    <!-- Core Modules -->
     <div class="section-heading">
-
       <div>
-        <span class="eyebrow">CORE MODULES</span>
-        <h3>Operational view</h3>
+        <span class="eyebrow">SUBSYSTEM DIRECTORY</span>
+        <h3>Operational Modules</h3>
       </div>
 
-      <button class="ghost-btn"
-              data-jump="report">
-        ＋ New report
+      <button class="ghost-btn" data-jump="report">
+        ＋ New Submission
       </button>
-
     </div>
-
 
     <div class="module-grid">
-
-      <button class="module-card module-map"
-              data-jump="map">
-
-        <div class="module-icon">⌖</div>
-
+      <button class="module-card module-map" data-jump="map">
+        <div class="module-head-row">
+          <div class="module-icon">⌖</div>
+          <span class="module-num">01</span>
+        </div>
         <div>
-          <span>01 / GEOSPATIAL</span>
+          <span>GEOSPATIAL</span>
           <h3>Pothole Map</h3>
-          <p>
-            Every submitted location plotted on a live map.
-          </p>
+          <p>Live GPS pinplotting with status-coded markers and field imagery.</p>
         </div>
-
-        <b>→</b>
-
+        <div class="module-foot"><span>LAUNCH MODULE</span><b>→</b></div>
       </button>
 
-
-      <button class="module-card module-gallery"
-              data-jump="gallery">
-
-        <div class="module-icon">▦</div>
-
+      <button class="module-card module-gallery" data-jump="gallery">
+        <div class="module-head-row">
+          <div class="module-icon">▦</div>
+          <span class="module-num">02</span>
+        </div>
         <div>
-          <span>02 / EVIDENCE</span>
+          <span>EVIDENCE</span>
           <h3>Image Gallery</h3>
-          <p>
-            Visual evidence collected from field reports.
-          </p>
+          <p>Filterable archive of field captures stored in Supabase Storage.</p>
         </div>
-
-        <b>→</b>
-
+        <div class="module-foot"><span>LAUNCH MODULE</span><b>→</b></div>
       </button>
 
-
-      <button class="module-card module-pipe"
-              data-jump="pipes">
-
-        <div class="module-icon">≈</div>
-
+      <button class="module-card module-pipe" data-jump="pipes">
+        <div class="module-head-row">
+          <div class="module-icon">≈</div>
+          <span class="module-num">03</span>
+        </div>
         <div>
-          <span>03 / INFRASTRUCTURE</span>
+          <span>SUBSURFACE</span>
           <h3>Pipe Monitoring</h3>
-          <p>
-            Zone-by-zone underground leakage status.
-          </p>
+          <p>Real-time digital continuity telemetry across Pipe A &amp; Pipe B.</p>
         </div>
-
-        <b>→</b>
-
+        <div class="module-foot"><span>LAUNCH MODULE</span><b>→</b></div>
       </button>
 
-
-      <button class="module-card module-cam"
-              data-jump="visual">
-
-        <div class="module-icon">◉</div>
-
+      <button class="module-card module-cam" data-jump="visual">
+        <div class="module-head-row">
+          <div class="module-icon">◉</div>
+          <span class="module-num">04</span>
+        </div>
         <div>
-          <span>04 / INSPECTION</span>
+          <span>OPTICAL</span>
           <h3>Visual Inspection</h3>
-          <p>
-            Connect to the ESP32-CAM inspection feed.
-          </p>
+          <p>Cloud-relayed frame stream from the ESP32-CAM inspection node.</p>
         </div>
-
-        <b>→</b>
-
+        <div class="module-foot"><span>LAUNCH MODULE</span><b>→</b></div>
       </button>
 
-
-      <button class="module-card module-marg"
-              data-jump="marg-drishti">
-
-        <div class="module-icon">◈</div>
-
+      <button class="module-card module-marg" data-jump="marg-drishti">
+        <div class="module-head-row">
+          <div class="module-icon">◈</div>
+          <span class="module-num">05</span>
+        </div>
         <div>
-          <span>05 / AI ROAD SENSING</span>
-
+          <span>INERTIAL AI</span>
           <h3>Marg Drishti</h3>
-
-          <p>
-            Live 5-second road-condition classification
-            from the vehicle-mounted sensor.
-          </p>
-
+          <p>5-second vibration &amp; GPS classification from vehicle-mounted ESP32-C3.</p>
         </div>
-
-        <b>→</b>
-
+        <div class="module-foot"><span>LAUNCH MODULE</span><b>→</b></div>
       </button>
-
     </div>
 
-
+    <!-- Bottom Split -->
     <div class="split-grid">
-
       <div class="panel">
-
         <div class="panel-head">
-
           <div>
-            <span class="eyebrow">RECENT ACTIVITY</span>
-            <h3>Latest reports</h3>
+            <span class="eyebrow">INCIDENT FEED</span>
+            <h3>Latest Field Reports</h3>
           </div>
-
-          <button class="text-btn"
-                  data-jump="reports">
-            View all →
-          </button>
-
+          <button class="text-btn" data-jump="reports">View Ledger →</button>
         </div>
 
-        <div id="recentReports"
-             class="recent-list">
-
-          <div class="loading">
-            Loading field data…
-          </div>
-
+        <div id="recentReports" class="recent-list">
+          <div class="loading">Synchronizing field telemetry…</div>
         </div>
-
       </div>
-
 
       <div class="panel system-panel">
-
         <div class="panel-head">
-
           <div>
-            <span class="eyebrow">SYSTEM STATUS</span>
-            <h3>Infrastructure</h3>
+            <span class="eyebrow">NODE DIAGNOSTICS</span>
+            <h3>System Health</h3>
           </div>
-
-          <span class="status-badge online">
-            ONLINE
-          </span>
-
+          <span class="status-badge online">ONLINE</span>
         </div>
 
-        <div class="health-row">
-          <span>Database</span>
-          <strong id="dbStatus">
-            Checking…
-          </strong>
+        <div class="health-list">
+          <div class="health-row">
+            <span>Supabase Postgres</span>
+            <strong id="dbStatus">Checking…</strong>
+          </div>
+          <div class="health-row">
+            <span>Leaflet Geospatial</span>
+            <strong>READY</strong>
+          </div>
+          <div class="health-row">
+            <span>Storage Buckets</span>
+            <strong id="storageStatus">Checking…</strong>
+          </div>
+          <div class="health-row">
+            <span>Last Telemetry Sync</span>
+            <strong id="lastSync">—</strong>
+          </div>
         </div>
-
-        <div class="health-row">
-          <span>Map service</span>
-          <strong>READY</strong>
-        </div>
-
-        <div class="health-row">
-          <span>Image storage</span>
-          <strong id="storageStatus">
-            Checking…
-          </strong>
-        </div>
-
-        <div class="health-row">
-          <span>Last sync</span>
-          <strong id="lastSync">
-            —
-          </strong>
-        </div>
-
       </div>
-
     </div>
 
   </section>
 
 
   <!-- =========================================================
-       MAP
+       02. MAP
   ========================================================== -->
-
   <section class="page" id="map">
-
     <div class="page-intro">
-
       <div>
-        <span class="eyebrow">
-          GEOSPATIAL INTELLIGENCE
-        </span>
-
+        <span class="eyebrow">GEOSPATIAL INTELLIGENCE</span>
         <h2>Pothole Map</h2>
-
-        <p>
-          Field reports appear automatically using
-          their saved latitude and longitude.
-        </p>
+        <p>Verified and pending reports plotted automatically from field GPS coordinates.</p>
       </div>
 
       <div class="map-tools">
-
-        <button class="ghost-btn"
-                id="fitMarkersBtn">
-          Fit reports
-        </button>
-
-        <button class="ghost-btn"
-                id="locateMapBtn">
-          My location
-        </button>
-
+        <button class="ghost-btn" id="fitMarkersBtn">⌖ Fit All Reports</button>
+        <button class="ghost-btn" id="locateMapBtn">◎ My Location</button>
       </div>
-
     </div>
 
-
     <div class="map-shell">
-
       <div id="potholeMap"></div>
 
       <div class="map-overlay">
-
         <span class="map-live-dot"></span>
-
         <strong id="mapCount">0</strong>
-
-        mapped reports
-
+        <span>MAPPED INCIDENTS</span>
       </div>
 
+      <div class="map-legend">
+        <span><i style="background:#ff9f43"></i> Pending</span>
+        <span><i style="background:#42e8a1"></i> Verified</span>
+        <span><i style="background:#31e7ff"></i> Resolved</span>
+      </div>
     </div>
-
   </section>
 
 
   <!-- =========================================================
-       GALLERY
+       03. GALLERY
   ========================================================== -->
-
   <section class="page" id="gallery">
-
     <div class="page-intro">
-
       <div>
-
-        <span class="eyebrow">
-          FIELD EVIDENCE
-        </span>
-
+        <span class="eyebrow">VISUAL ARCHIVE</span>
         <h2>Image Gallery</h2>
-
-        <p>
-          All report images stored in Supabase
-          are shown here.
-        </p>
-
+        <p>High-resolution field evidence synced from Supabase Storage.</p>
       </div>
 
-      <button class="ghost-btn"
-              id="refreshGallery">
-        ↻ Refresh
-      </button>
-
+      <button class="ghost-btn" id="refreshGallery">↻ Refresh Archive</button>
     </div>
-
 
     <div class="gallery-toolbar">
-
-      <input
-        id="gallerySearch"
-        class="search"
-        placeholder="Search descriptions or problem types…"
-      >
-
-      <select id="galleryFilter"
-              class="select">
-
-        <option value="all">
-          All reports
-        </option>
-
-        <option value="Pending">
-          Pending
-        </option>
-
-        <option value="Verified">
-          Verified
-        </option>
-
-        <option value="Resolved">
-          Resolved
-        </option>
-
+      <input id="gallerySearch" class="search" placeholder="Filter by problem type, landmark, or description…">
+      <select id="galleryFilter" class="select">
+        <option value="all">All Statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Verified">Verified</option>
+        <option value="Resolved">Resolved</option>
       </select>
-
     </div>
 
-
-    <div id="galleryGrid"
-         class="gallery-grid">
-
-      <div class="loading">
-        Loading images…
-      </div>
-
+    <div id="galleryGrid" class="gallery-grid">
+      <div class="loading">Loading visual evidence…</div>
     </div>
-
   </section>
 
 
   <!-- =========================================================
-       REPORTS
+       04. REPORTS LEDGER
   ========================================================== -->
-
   <section class="page" id="reports">
-
     <div class="page-intro">
-
       <div>
-
-        <span class="eyebrow">
-          FIELD LOG
-        </span>
-
+        <span class="eyebrow">INCIDENT LEDGER</span>
         <h2>Road Reports</h2>
-
-        <p>
-          Complete history of submitted road-condition reports.
-        </p>
-
+        <p>Chronological audit trail of all submitted surface anomalies.</p>
       </div>
 
-      <button class="primary-btn"
-              data-jump="report">
-        ＋ Report problem
-      </button>
-
+      <button class="primary-btn" data-jump="report">＋ Log Problem</button>
     </div>
-
 
     <div class="panel reports-panel">
-
-      <div id="reportsList"
-           class="reports-list">
-
-        <div class="loading">
-          Loading reports…
-        </div>
-
+      <div id="reportsList" class="reports-list">
+        <div class="loading">Loading incident ledger…</div>
       </div>
-
     </div>
-
   </section>
 
 
   <!-- =========================================================
-       REPORT FORM
+       05. REPORT SUBMISSION FORM
   ========================================================== -->
-
   <section class="page" id="report">
-
     <div class="page-intro">
-
       <div>
-
-        <span class="eyebrow">
-          FIELD SUBMISSION
-        </span>
-
+        <span class="eyebrow">FIELD DATA INGESTION</span>
         <h2>Report Road Problem</h2>
-
-        <p>
-          Upload evidence and save its geographic
-          location to the RHMS database.
-        </p>
-
+        <p>Capture photographic evidence, grade severity, and lock GPS coordinates into RHMS.</p>
       </div>
-
     </div>
-
 
     <div class="form-layout">
-
       <div class="panel form-panel">
 
-
-  <!-- STEP 01 -->
-
-<div class="form-step">
-  <span>01</span>
-
-  <div>
-    <b>Image Evidence</b>
-    <small>Take a photo or upload an existing image.</small>
-  </div>
-</div>
-
-<div class="upload-zone" id="uploadZone">
-
-  <input
-    id="potholeImage"
-    type="file"
-    accept="image/*"
-    hidden
-  >
-
-  <div class="upload-icon">↑</div>
-
-  <strong id="uploadTitle">
-    Add road image
-  </strong>
-
-  <small>
-    Take a photo or upload an existing image · up to 10 MB
-  </small>
-
-  <div class="upload-actions">
-
-    <button
-      type="button"
-      id="takePhotoBtn"
-      class="ghost-btn"
-    >
-      📷 Take Photo
-    </button>
-
-    <button
-      type="button"
-      id="uploadPhotoBtn"
-      class="ghost-btn"
-    >
-      📁 Upload Photo
-    </button>
-
-  </div>
-
-  <img
-    id="imagePreview"
-    class="upload-preview"
-    alt="Selected road image preview"
-  >
-
-</div>
-
-
-<!-- STEP 02 -->
-
-<div class="form-step">
-  <span>02</span>
-
-  <div>
-    <b>Classification</b>
-    <small>Describe what was found.</small>
-  </div>
-</div>
-
-<label>
-  Problem type
-
-  <select id="problemType" class="input">
-
-    <option value="Pothole">
-      Pothole
-    </option>
-
-    <option value="Road Crack">
-      Road Crack
-    </option>
-
-    <option value="Water Damage">
-      Water Damage
-    </option>
-
-    <option value="Surface Damage">
-      Surface Damage
-    </option>
-
-    <option value="Other">
-      Other
-    </option>
-
-  </select>
-</label>
-
-
-<label>
-  Description
-
-  <textarea
-    id="description"
-    class="input"
-    rows="5"
-    placeholder="Describe the road condition, approximate size, nearby landmark, etc."
-  ></textarea>
-
-</label>
-
-
-<div
-  id="potholeAssessment"
-  class="pothole-assessment"
->
-
-  <div class="assessment-head">
-
-    <div>
-      <span class="eyebrow">
-        POTHOLE ASSESSMENT
-      </span>
-
-      <strong>
-        Depth + affected area
-      </strong>
-    </div>
-
-    <span
-      id="severityBadge"
-      class="severity-badge"
-    >
-      SELECT BOTH
-    </span>
-
-  </div>
-
-
-  <div class="assessment-grid">
-
-    <label>
-      Depth
-
-      <select
-        id="potholeDepth"
-        class="input"
-      >
-
-        <option value="">
-          Select depth
-        </option>
-
-        <option value="Less than 2 cm">
-          Less than 2 cm
-        </option>
-
-        <option value="2–5 cm">
-          2–5 cm
-        </option>
-
-        <option value="5–10 cm">
-          5–10 cm
-        </option>
-
-        <option value="10–20 cm">
-          10–20 cm
-        </option>
-
-        <option value="More than 20 cm">
-          More than 20 cm
-        </option>
-
-      </select>
-
-    </label>
-
-
-    <label>
-      Size / affected area
-
-      <select
-        id="potholeSize"
-        class="input"
-      >
-
-        <option value="">
-          Select size
-        </option>
-
-        <option value="Small (< 0.25 m²)">
-          Small (&lt; 0.25 m²)
-        </option>
-
-        <option value="Medium (0.25–1 m²)">
-          Medium (0.25–1 m²)
-        </option>
-
-        <option value="Large (1–2.5 m²)">
-          Large (1–2.5 m²)
-        </option>
-
-        <option value="Very large (> 2.5 m²)">
-          Very large (&gt; 2.5 m²)
-        </option>
-
-      </select>
-
-    </label>
-
-  </div>
-
-
-  <small id="severityExplanation">
-    Select the pothole depth and size to calculate severity.
-  </small>
-
-</div>
-
-
-  
+        <!-- STEP 01 -->
+        <div class="form-step">
+          <span>01</span>
+          <div>
+            <b>Photographic Evidence</b>
+            <small>Capture directly via camera or upload an existing file (max 10 MB).</small>
+          </div>
+        </div>
+
+        <div class="upload-zone" id="uploadZone">
+          <input id="potholeImage" type="file" accept="image/*" hidden>
+          <div class="upload-icon">↑</div>
+          <strong id="uploadTitle">Drop road image here or choose an option</strong>
+          <small>Supports JPG, PNG, WEBP · Up to 10 MB</small>
+
+          <div class="upload-actions">
+            <button type="button" id="takePhotoBtn" class="ghost-btn">📷 Take Photo</button>
+            <button type="button" id="uploadPhotoBtn" class="ghost-btn">📁 Upload File</button>
+          </div>
+
+          <img id="imagePreview" class="upload-preview" alt="Selected road image preview">
+        </div>
+
+        <!-- STEP 02 -->
+        <div class="form-step">
+          <span>02</span>
+          <div>
+            <b>Anomaly Classification</b>
+            <small>Specify defect category and physical dimensions.</small>
+          </div>
+        </div>
+
+        <label>
+          Problem Category
+          <select id="problemType" class="input">
+            <option value="Pothole">Pothole</option>
+            <option value="Road Crack">Road Crack</option>
+            <option value="Water Damage">Water Damage</option>
+            <option value="Surface Damage">Surface Damage</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+
+        <label>
+          Field Notes &amp; Landmark
+          <textarea id="description" class="input" rows="4" placeholder="Describe surface wear, lane position, traffic hazard, or nearby landmark…"></textarea>
+        </label>
+
+        <div id="potholeAssessment" class="pothole-assessment">
+          <div class="assessment-head">
+            <div>
+              <span class="eyebrow">SEVERITY MATRIX</span>
+              <strong>Depth + Affected Surface Area</strong>
+            </div>
+            <span id="severityBadge" class="severity-badge">SELECT BOTH</span>
+          </div>
+
+          <div class="assessment-grid">
+            <label>
+              Estimated Depth
+              <select id="potholeDepth" class="input">
+                <option value="">Select depth</option>
+                <option value="Less than 2 cm">Less than 2 cm</option>
+                <option value="2–5 cm">2–5 cm</option>
+                <option value="5–10 cm">5–10 cm</option>
+                <option value="10–20 cm">10–20 cm</option>
+                <option value="More than 20 cm">More than 20 cm</option>
+              </select>
+            </label>
+
+            <label>
+              Affected Area
+              <select id="potholeSize" class="input">
+                <option value="">Select size</option>
+                <option value="Small (< 0.25 m²)">Small (&lt; 0.25 m²)</option>
+                <option value="Medium (0.25–1 m²)">Medium (0.25–1 m²)</option>
+                <option value="Large (1–2.5 m²)">Large (1–2.5 m²)</option>
+                <option value="Very large (> 2.5 m²)">Very large (&gt; 2.5 m²)</option>
+              </select>
+            </label>
+          </div>
+
+          <small id="severityExplanation">Select both depth and surface area to compute priority grade.</small>
+        </div>
 
         <!-- STEP 03 -->
-
         <div class="form-step">
-
           <span>03</span>
-
           <div>
-
-            <b>Location</b>
-
-            <small>
-              Use your current device location.
-            </small>
-
+            <b>Geospatial Lock</b>
+            <small>Acquire high-accuracy device coordinates.</small>
           </div>
-
         </div>
-
 
         <div class="location-box">
-
-          <div class="location-icon">
-            ⌖
-          </div>
-
+          <div class="location-icon">⌖</div>
           <div>
-
-            <strong id="locationText">
-              Location not captured
-            </strong>
-
-            <small>
-              Latitude / longitude will be saved with the report.
-            </small>
-
+            <strong id="locationText">Coordinates not captured</strong>
+            <small>Latitude &amp; longitude will be bound to this record.</small>
           </div>
-
-          <button class="ghost-btn"
-                  id="locationBtn"
-                  type="button">
-            Detect
-          </button>
-
+          <button class="ghost-btn" id="locationBtn" type="button">Acquire GPS</button>
         </div>
 
+        <input type="hidden" id="latitude">
+        <input type="hidden" id="longitude">
 
-        <input type="hidden"
-               id="latitude">
-
-        <input type="hidden"
-               id="longitude">
-
-
-        <button class="primary-btn full"
-                id="submitReportBtn"
-                type="button">
-
-          Submit report
-          <span>→</span>
-
+        <button class="primary-btn full" id="submitReportBtn" type="button">
+          Transmit Report to RHMS <span>→</span>
         </button>
 
-
-        <div id="reportStatus"
-             class="form-status"></div>
-
+        <div id="reportStatus" class="form-status"></div>
       </div>
 
-
-      <!-- PREVIEW -->
-
+      <!-- LIVE TELEMETRY PREVIEW CARD -->
       <div class="panel preview-panel">
-
-        <span class="eyebrow">
-          SUBMISSION PREVIEW
-        </span>
-
-        <h3>
-          Before you send
-        </h3>
-
+        <span class="eyebrow">PACKET PREVIEW</span>
+        <h3>Outbound Record</h3>
 
         <div class="preview-card">
-
-          <div id="previewImageBox"
-               class="preview-image-box">
-
-            <span>
-              IMAGE PREVIEW
-            </span>
-
+          <div id="previewImageBox" class="preview-image-box">
+            <span>AWAITING IMAGE PAYLOAD</span>
           </div>
-
 
           <div class="preview-meta">
-
-            <span id="previewType">
-              Pothole
-            </span>
-
-            <strong id="previewDescription">
-              No description yet
-            </strong>
-
-            <small id="previewLocation">
-              Location pending
-            </small>
+            <span id="previewType">Pothole</span>
+            <strong id="previewDescription">No description yet</strong>
+            <small id="previewLocation">Location pending</small>
 
             <div class="preview-assessment">
-
               <div>
-                <span>Depth</span>
-                <strong id="previewDepth">
-                  —
-                </strong>
+                <span>DEPTH</span>
+                <strong id="previewDepth">—</strong>
               </div>
-
               <div>
-                <span>Size</span>
-                <strong id="previewSize">
-                  —
-                </strong>
+                <span>AREA</span>
+                <strong id="previewSize">—</strong>
               </div>
-
               <div>
-                <span>Severity</span>
-                <strong id="previewSeverity">
-                  —
-                </strong>
+                <span>GRADE</span>
+                <strong id="previewSeverity">—</strong>
               </div>
-
             </div>
-
           </div>
-
         </div>
-
 
         <div class="tip">
-
-          <b>TIP</b>
-
-          <p>
-            Capture the road damage clearly and include
-            enough surroundings to help an inspector
-            identify the location.
-          </p>
-
+          <b>FIELD PROTOCOL</b>
+          <p>Frame the defect alongside a fixed road edge or curb so verification teams can gauge scale and lane position immediately.</p>
         </div>
-
       </div>
-
     </div>
-
   </section>
 
 
   <!-- =========================================================
-       PIPES
+       06. PIPE MONITORING
   ========================================================== -->
-
   <section class="page" id="pipes">
-
     <div class="page-intro pipe-page-intro">
-
       <div>
-
-        <span class="eyebrow">
-          UNDERGROUND INFRASTRUCTURE
-        </span>
-
-        <h2>
-          Pipe Monitoring
-        </h2>
-
-        <p>
-          Eight sensing zones across two monitored pipe sections.
-          The interface shows live electrical state, active leaks
-          and the latest controller poll.
-        </p>
-
+        <span class="eyebrow">SUBSURFACE TELEMETRY</span>
+        <h2>Pipe Monitoring</h2>
+        <p>Eight conductive continuity zones across two primary underground conduits.</p>
       </div>
-
 
       <div class="pipe-intro-right">
-
-        <div class="status-badge online"
-             id="pipeConnection">
-          LIVE POLL
-        </div>
-
+        <div class="status-badge online" id="pipeConnection">LIVE POLL</div>
         <div class="pipe-intro-stat">
-
-          <span>MONITORED</span>
-
+          <span>ACTIVE NODES</span>
           <strong>08</strong>
-
-          <small>ZONES</small>
-
+          <small>GPIO ZONES</small>
         </div>
-
       </div>
-
     </div>
 
-
-    <div class="pipe-alert"
-         id="pipeAlert">
-
-      <div class="pipe-alert-icon">
-        !
-      </div>
-
+    <div class="pipe-alert" id="pipeAlert">
+      <div class="pipe-alert-icon">!</div>
       <div class="pipe-alert-copy">
-
-        <span class="eyebrow">
-          LIVE SAFETY EVENT
-        </span>
-
-        <strong id="pipeAlertTitle">
-          PIPELINE ALERT
-        </strong>
-
-        <span id="pipeAlertText">
-          Leakage detected.
-        </span>
-
+        <span class="eyebrow">CRITICAL SAFETY EVENT</span>
+        <strong id="pipeAlertTitle">PIPELINE ALERT</strong>
+        <span id="pipeAlertText">Leakage detected.</span>
       </div>
-
-      <button class="ghost-btn"
-              id="jumpToPipe">
-        View zones
-      </button>
-
+      <button class="ghost-btn" id="jumpToPipe" type="button">Inspect Zones</button>
     </div>
-
 
     <div class="pipe-dashboard pipe-dashboard-peak">
-
-
       <!-- PIPE A -->
-
       <div class="pipe-overview panel pipe-card-peak">
-
         <div class="pipe-card-glow"></div>
-
         <div class="pipe-title">
-
           <div>
-
-            <span>
-              PIPE 01 · PRIMARY LINE
-            </span>
-
-            <strong>
-              A1 — A4
-            </strong>
-
+            <span>CONDUIT 01 // PRIMARY LINE</span>
+            <strong>A1 — A4</strong>
           </div>
-
           <div class="pipe-state-block">
-
-            <b id="pipeAState">
-              STABLE
-            </b>
-
-            <small>
-              4 ZONES
-            </small>
-
+            <b id="pipeAState">STABLE</b>
+            <small>4 SENSORS</small>
           </div>
-
         </div>
-
 
         <div class="pipe-track pipe-track-peak">
-
-          <div id="pipeA"
-               class="pipe-line"></div>
-
-          <i></i>
-          <i></i>
-          <i></i>
-          <i></i>
-
+          <div id="pipeA" class="pipe-line"></div>
+          <i></i><i></i><i></i><i></i>
         </div>
-
 
         <div class="pipe-flow-labels">
-
-          <span>ENTRY</span>
-          <span>ZONE NETWORK</span>
-          <span>EXIT</span>
-
+          <span>INLET</span>
+          <span>SENSOR ARRAY</span>
+          <span>OUTLET</span>
         </div>
 
-
-        <div class="zone-grid zone-grid-peak"
-             id="zonesA">
-        </div>
-
+        <div class="zone-grid zone-grid-peak" id="zonesA"></div>
       </div>
-
 
       <!-- PIPE B -->
-
       <div class="pipe-overview panel pipe-card-peak">
-
         <div class="pipe-card-glow pipe-card-glow-b"></div>
-
         <div class="pipe-title">
-
           <div>
-
-            <span>
-              PIPE 02 · SECONDARY LINE
-            </span>
-
-            <strong>
-              B1 — B4
-            </strong>
-
+            <span>CONDUIT 02 // SECONDARY LINE</span>
+            <strong>B1 — B4</strong>
           </div>
-
           <div class="pipe-state-block">
-
-            <b id="pipeBState">
-              STABLE
-            </b>
-
-            <small>
-              4 ZONES
-            </small>
-
+            <b id="pipeBState">STABLE</b>
+            <small>4 SENSORS</small>
           </div>
-
         </div>
-
 
         <div class="pipe-track pipe-track-peak">
-
-          <div id="pipeB"
-               class="pipe-line"></div>
-
-          <i></i>
-          <i></i>
-          <i></i>
-          <i></i>
-
+          <div id="pipeB" class="pipe-line"></div>
+          <i></i><i></i><i></i><i></i>
         </div>
-
 
         <div class="pipe-flow-labels">
-
-          <span>ENTRY</span>
-          <span>ZONE NETWORK</span>
-          <span>EXIT</span>
-
+          <span>INLET</span>
+          <span>SENSOR ARRAY</span>
+          <span>OUTLET</span>
         </div>
 
-
-        <div class="zone-grid zone-grid-peak"
-             id="zonesB">
-        </div>
-
+        <div class="zone-grid zone-grid-peak" id="zonesB"></div>
       </div>
-
     </div>
-
 
     <div class="panel pipe-note pipe-note-peak">
-
       <div class="pipe-note-main">
-
-        <span class="eyebrow">
-          DETECTION LOGIC
-        </span>
-
-        <strong>
-          Conductive water bridge → digital LOW → LEAK
-        </strong>
-
+        <span class="eyebrow">HARDWARE LOGIC</span>
+        <strong>Conductive water bridge → Digital LOW → LEAK ALERT</strong>
       </div>
 
-
       <div class="logic-key">
-
         <i class="logic-dot green"></i>
-
-        <span>
-          DRY / HIGH / NORMAL
-        </span>
-
+        <span>DRY / HIGH / NORMAL</span>
       </div>
-
 
       <div class="logic-key">
-
         <i class="logic-dot red"></i>
-
-        <span>
-          WATER / LOW / LEAK
-        </span>
-
+        <span>WET / LOW / LEAK</span>
       </div>
-
 
       <div class="last-pipe-poll">
-
-        <span>
-          LAST POLL
-        </span>
-
-        <b id="lastPipePoll">
-          —
-        </b>
-
+        <span>LAST POLL</span>
+        <b id="lastPipePoll">—</b>
       </div>
-
     </div>
-
   </section>
 
 
   <!-- =========================================================
-       MARG DRISHTI
+       07. MARG DRISHTI
   ========================================================== -->
-
-  <section class="page"
-           id="marg-drishti">
-
-
+  <section class="page" id="marg-drishti">
     <div class="page-intro md-page-intro">
-
       <div>
-
-        <span class="eyebrow">
-          AI VEHICLE ROAD MONITORING
-        </span>
-
-        <h2>
-          Marg Drishti
-        </h2>
-
-        <p>
-          Live 5-second road-condition results from the
-          ESP32-C3 + MPU-6050, stored in Supabase and
-          streamed into RHMS.
-        </p>
-
+        <span class="eyebrow">INERTIAL AI ROAD SENSING</span>
+        <h2>Marg Drishti</h2>
+        <p>Live 5-second road-surface inference from the vehicle-mounted ESP32-C3 + MPU-6050 node.</p>
       </div>
-
 
       <div class="md-page-actions">
-
-        <span class="status-badge"
-              id="margDrishtiConnection">
-          CONNECTING
-        </span>
-
-        <button class="ghost-btn"
-                id="refreshMargDrishti"
-                type="button">
-          ↻ Refresh
-        </button>
-
+        <span class="status-badge" id="margDrishtiConnection">CONNECTING</span>
+        <button class="ghost-btn" id="refreshMargDrishti" type="button">↻ Sync Stream</button>
       </div>
-
     </div>
-
 
     <div class="md-hero-grid">
-
-
       <!-- LIVE STATUS -->
-
-      <section class="panel md-live-card"
-               id="mdStatusPanel"
-               data-condition="unknown">
-
+      <section class="panel md-live-card" id="mdStatusPanel" data-condition="unknown">
         <div class="md-live-glow"></div>
 
-
         <div class="md-live-head">
-
           <div>
-
-            <span class="eyebrow">
-              CURRENT CONDITION
-            </span>
-
+            <span class="eyebrow">ACTIVE INFERENCE</span>
             <div class="md-condition-row">
-
-              <h3 id="mdCurrentCondition">
-                WAITING FOR DATA
-              </h3>
-
-              <span class="md-condition-tag"
-                    id="mdConditionTag">
-                NO EVENT
-              </span>
-
+              <h3 id="mdCurrentCondition">WAITING FOR DATA</h3>
+              <span class="md-condition-tag" id="mdConditionTag">NO EVENT</span>
             </div>
-
           </div>
 
-
-          <div class="md-condition-icon"
-               id="mdConditionIcon">
-            ◈
-          </div>
-
+          <div class="md-condition-icon" id="mdConditionIcon">◈</div>
         </div>
 
-
-        <div class="md-live-message"
-             id="mdLiveMessage">
-
-          Waiting for the first Marg Drishti event…
-
+        <div class="md-live-message" id="mdLiveMessage">
+          Awaiting telemetry packet from Marg Drishti vehicle unit…
         </div>
-
 
         <div class="md-meta-grid">
-
+          <div class="md-meta-cell">
+            <span>VEHICLE STATE</span>
+            <strong id="mdVehicleStatus">—</strong>
+          </div>
 
           <div class="md-meta-cell">
-
-            <span>
-              VEHICLE
-            </span>
-
-            <strong id="mdVehicleStatus">
-              —
-            </strong>
-
+            <span>AI CONFIDENCE</span>
+            <strong id="mdConfidence">—</strong>
           </div>
-
 
           <div class="md-meta-cell">
-
-            <span>
-              AI CONFIDENCE
-            </span>
-
-            <strong id="mdConfidence">
-              —
-            </strong>
-
+            <span>NODE ID</span>
+            <strong id="mdDeviceId">—</strong>
           </div>
-
 
           <div class="md-meta-cell">
-
-            <span>
-              DEVICE
-            </span>
-
-            <strong id="mdDeviceId">
-              —
-            </strong>
-
+            <span>TIMESTAMP</span>
+            <strong id="mdLastUpdate">—</strong>
           </div>
-
-
-          <div class="md-meta-cell">
-
-            <span>
-              LAST UPDATE
-            </span>
-
-            <strong id="mdLastUpdate">
-              —
-            </strong>
-
-          </div>
-
-
-          <!-- NEW GPS LOCATION -->
 
           <div class="md-meta-cell md-gps-cell">
-
-            <span>
-              GPS LOCATION
-            </span>
-
-            <strong id="mdGpsLocation">
-              —
-            </strong>
-
+            <span>GPS COORDINATES</span>
+            <strong id="mdGpsLocation">—</strong>
           </div>
-
-
-          <!-- NEW GPS SPEED -->
 
           <div class="md-meta-cell md-gps-cell">
-
-            <span>
-              GPS SPEED
-            </span>
-
-            <strong id="mdGpsSpeed">
-              —
-            </strong>
-
+            <span>GROUND SPEED</span>
+            <strong id="mdGpsSpeed">—</strong>
           </div>
-
-
-          <!-- DEVICE STATE -->
 
           <div class="md-meta-cell md-gps-cell">
-
-            <span>
-              DEVICE STATE
-            </span>
-
-            <strong id="mdDeviceLinkState">
-              —
-            </strong>
-
+            <span>NODE LINK</span>
+            <strong id="mdDeviceLinkState">—</strong>
           </div>
-
-
-          <!-- GPS STATE -->
 
           <div class="md-meta-cell md-gps-cell">
-
-            <span>
-              GPS STATE
-            </span>
-
-            <strong id="mdGpsConnectionState">
-              —
-            </strong>
-
+            <span>SATELLITE LOCK</span>
+            <strong id="mdGpsConnectionState">—</strong>
           </div>
-
         </div>
-
       </section>
 
-
-      <!-- CONNECTION -->
-
+      <!-- CONNECTION DIAGNOSTICS -->
       <aside class="panel md-link-card">
-
         <div class="md-link-top">
-
           <div>
-
-            <span class="eyebrow">
-              DATA CONNECTION
-            </span>
-
-            <h3>
-              Marg Drishti Link
-            </h3>
-
+            <span class="eyebrow">TELEMETRY UPLINK</span>
+            <h3>Marg Drishti Link</h3>
           </div>
-
-          <span class="md-online-chip"
-                id="mdConnectionChip">
-            OFFLINE
-          </span>
-
+          <span class="md-online-chip" id="mdConnectionChip">OFFLINE</span>
         </div>
-
 
         <div class="md-link-status">
-
-          <span class="md-live-dot"
-                id="mdConnectionDot">
-          </span>
-
+          <span class="md-live-dot" id="mdConnectionDot"></span>
           <div>
-
-            <strong id="mdConnectionText">
-              Connecting…
-            </strong>
-
-            <small>
-              Supabase → marg_drishti_events
-            </small>
-
+            <strong id="mdConnectionText">Connecting…</strong>
+            <small>Supabase → marg_drishti_events</small>
           </div>
-
         </div>
-
-
-       <div class="md-link-row">
-  <span>GPS</span>
-  <strong id="mdGpsConnectionState">
-    CHECKING
-  </strong>
-</div>
-
-<div class="md-link-row">
-  <span>Device</span>
-  <strong id="mdDeviceLinkState">
-    CHECKING
-  </strong>
-</div>
-
 
         <div class="md-link-row">
-
-          <span>
-            Database
-          </span>
-
-          <strong id="mdDatabaseState">
-            CHECKING
-          </strong>
-
+          <span>GPS Lock</span>
+          <strong id="mdGpsSideState">CHECKING</strong>
         </div>
-
 
         <div class="md-link-row">
-
-          <span>
-            Update cycle
-          </span>
-
-          <strong>
-            5 SEC
-          </strong>
-
+          <span>ESP32-C3 Node</span>
+          <strong id="mdDeviceSideState">CHECKING</strong>
         </div>
 
+        <div class="md-link-row">
+          <span>Database</span>
+          <strong id="mdDatabaseState">CHECKING</strong>
+        </div>
+
+        <div class="md-link-row">
+          <span>Sampling Window</span>
+          <strong>5.0 SEC</strong>
+        </div>
       </aside>
-
     </div>
-
 
     <!-- MARG STATS -->
-
     <div class="md-stats-grid">
-
       <div class="md-stat md-stat-normal">
-
-        <span>
-          NORMAL ROAD
-        </span>
-
-        <strong id="mdNormalCount">
-          0
-        </strong>
-
-        <small>
-          recent detections
-        </small>
-
+        <span>NORMAL ROAD</span>
+        <strong id="mdNormalCount">0</strong>
+        <small>recent windows</small>
       </div>
-
 
       <div class="md-stat md-stat-breaker">
-
-        <span>
-          SPEED BREAKER
-        </span>
-
-        <strong id="mdBreakerCount">
-          0
-        </strong>
-
-        <small>
-          recent detections
-        </small>
-
+        <span>SPEED BREAKER</span>
+        <strong id="mdBreakerCount">0</strong>
+        <small>recent windows</small>
       </div>
-
 
       <div class="md-stat md-stat-pothole">
-
-        <span>
-          POTHOLE
-        </span>
-
-        <strong id="mdPotholeCount">
-          0
-        </strong>
-
-        <small>
-          recent detections
-        </small>
-
+        <span>POTHOLE</span>
+        <strong id="mdPotholeCount">0</strong>
+        <small>recent windows</small>
       </div>
-
 
       <div class="md-stat md-stat-rough">
-
-        <span>
-          ROUGH SURFACE
-        </span>
-
-        <strong id="mdRoughCount">
-          0
-        </strong>
-
-        <small>
-          recent detections
-        </small>
-
+        <span>ROUGH SURFACE</span>
+        <strong id="mdRoughCount">0</strong>
+        <small>recent windows</small>
       </div>
-
 
       <div class="md-stat md-stat-stationary">
-
-        <span>
-          STATIONARY
-        </span>
-
-        <strong id="mdStationaryCount">
-          0
-        </strong>
-
-        <small>
-          recent detections
-        </small>
-
+        <span>STATIONARY</span>
+        <strong id="mdStationaryCount">0</strong>
+        <small>recent windows</small>
       </div>
-
     </div>
 
-
     <!-- MARG HISTORY -->
-
     <section class="panel md-history-panel">
-
       <div class="panel-head">
-
         <div>
-
-          <span class="eyebrow">
-            5-SECOND STREAM
-          </span>
-
-          <h3>
-            Recent Marg Drishti detections
-          </h3>
-
+          <span class="eyebrow">5-SECOND TELEMETRY LOG</span>
+          <h3>Recent Classifications</h3>
         </div>
-
-        <span class="status-badge"
-              id="mdHistoryCount">
-          0 EVENTS
-        </span>
-
+        <span class="status-badge" id="mdHistoryCount">0 EVENTS</span>
       </div>
 
-
-      <div id="mdHistory"
-           class="md-history">
-
-        <div class="loading">
-          Loading Marg Drishti data…
-        </div>
-
+      <div id="mdHistory" class="md-history">
+        <div class="loading">Loading Marg Drishti stream…</div>
       </div>
-
     </section>
-
   </section>
 
 
   <!-- =========================================================
-       VISUAL INSPECTION
+       08. VISUAL INSPECTION
   ========================================================== -->
-
-  <section class="page"
-           id="visual">
-
+  <section class="page" id="visual">
     <div class="page-intro">
-
       <div>
-
-        <span class="eyebrow">
-          ESP32-CAM
-        </span>
-
-        <h2>
-          Visual Inspection
-        </h2>
-
-        <p>
-          Connect this dashboard to your existing
-          ESP32-CAM stream.
-        </p>
-
+        <span class="eyebrow">OPTICAL TELEMETRY</span>
+        <h2>Visual Inspection</h2>
+        <p>Live cloud-synced image feed captured by the ESP32-CAM inspection unit.</p>
       </div>
-
     </div>
 
-
     <div class="camera-layout">
-
-
       <div class="panel camera-panel">
-
         <div class="camera-head">
-
           <div>
-
-            <span class="eyebrow">
-              LIVE FEED
-            </span>
-
-            <h3>
-              Inspection camera
-            </h3>
-
+            <span class="eyebrow">OPTICAL SENSOR</span>
+            <h3>ESP32-CAM Live Frame</h3>
           </div>
-
-          <span id="cameraStatus"
-                class="status-badge">
-            OFFLINE
-          </span>
-
+          <span id="cameraStatus" class="status-badge">OFFLINE</span>
         </div>
-
 
         <div class="camera-screen">
-
           <div class="camera-grid"></div>
+          <div class="hud-bracket tl"></div>
+          <div class="hud-bracket tr"></div>
+          <div class="hud-bracket bl"></div>
+          <div class="hud-bracket br"></div>
 
           <div class="camera-placeholder">
-
-            <div class="camera-symbol">
-              ◉
-            </div>
-
-            <strong id="cameraConnection">
-              CAMERA FEED READY
-            </strong>
-
-            <small>
-              Enter your ESP32-CAM stream URL below.
-            </small>
-
+            <div class="camera-symbol">◉</div>
+            <strong id="cameraConnection">CAMERA FEED READY</strong>
+            <small>Awaiting latest frame from Supabase camera-images bucket.</small>
           </div>
 
-          <img id="cameraStream"
-               alt="ESP32-CAM stream">
-
+          <img id="cameraStream" alt="ESP32-CAM stream">
         </div>
-
 
         <div class="camera-controls camera-cloud-controls">
-
           <div class="camera-live-info">
-
             <span class="camera-live-dot"></span>
-
             <div>
-
-              <strong id="cameraCloudState">
-                CONNECTING TO CAMERA
-              </strong>
-
-              <small id="cameraCloudTime">
-                Waiting for latest image...
-              </small>
-
+              <strong id="cameraCloudState">CONNECTING TO CAMERA</strong>
+              <small id="cameraCloudTime">Waiting for latest image…</small>
             </div>
-
           </div>
 
-
-          <button class="primary-btn"
-                  id="refreshCameraBtn"
-                  type="button">
-
-            ↻ Refresh
-
+          <button class="primary-btn" id="refreshCameraBtn" type="button">
+            ↻ Pull Latest Frame
           </button>
-
         </div>
-
       </div>
 
-
       <div class="panel camera-info">
-
-        <span class="eyebrow">
-          INSPECTION NOTES
-        </span>
-
-        <h3>
-          What to look for
-        </h3>
-
+        <span class="eyebrow">INSPECTION CHECKLIST</span>
+        <h3>Target Anomalies</h3>
 
         <div class="check">
           <b>01</b>
-          <span>
-            Visible cracks or breaks
-          </span>
+          <span>Surface fractures, spalling, or edge breakouts</span>
         </div>
-
 
         <div class="check">
           <b>02</b>
-          <span>
-            Sediment or blockage
-          </span>
+          <span>Debris accumulation or drainage blockage</span>
         </div>
-
 
         <div class="check">
           <b>03</b>
-          <span>
-            Water accumulation
-          </span>
+          <span>Subsurface seepage or standing water pooling</span>
         </div>
-
 
         <div class="check">
           <b>04</b>
-          <span>
-            Structural condition
-          </span>
+          <span>Structural deformation or subsidence</span>
         </div>
-
       </div>
-
     </div>
-
   </section>
 
-
-  <!-- =========================================================
-       FOOTER
-  ========================================================== -->
-
   <footer>
-
-    RHMS
-    <span>•</span>
-    ROAD HEALTH MONITORING SYSTEM
-    <span>•</span>
-    FIELD PORTAL / V4
-
+    RHMS <span>//</span> ROAD HEALTH MONITORING SYSTEM <span>//</span> FIELD TELEMETRY PORTAL V4
   </footer>
 
 </main>
 
-
-<!-- =========================================================
-     LIGHTBOX
-========================================================== -->
-
-<div id="lightbox"
-     class="lightbox">
-
-  <button id="closeLightbox"
-          class="lightbox-close">
-    ×
-  </button>
-
-  <img id="lightboxImage"
-       alt="Report image">
-
-  <div id="lightboxCaption"
-       class="lightbox-caption">
-  </div>
-
+<!-- LIGHTBOX -->
+<div id="lightbox" class="lightbox">
+  <button id="closeLightbox" class="lightbox-close" aria-label="Close preview">×</button>
+  <img id="lightboxImage" alt="Report image">
+  <div id="lightboxCaption" class="lightbox-caption"></div>
 </div>
 
-
-<!-- =========================================================
-     LIBRARIES
-========================================================== -->
-
+<!-- LIBRARIES -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script
-  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-  crossorigin="">
-</script>
-
+  crossorigin=""></script>
 <script src="app.js"></script>
 
 </body>
